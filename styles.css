@@ -1,0 +1,18 @@
+.pdf-redaction-view {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0;
+}
+
+.pdf-redaction-view-iframe {
+	width: 100%;
+	min-height: 640px;
+	border: none;
+	flex: 1;
+}
+
+.pdf-redaction-view-error {
+	padding: var(--size-4-4);
+	color: var(--text-error);
+}
