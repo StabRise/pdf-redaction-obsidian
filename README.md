@@ -45,4 +45,4 @@ Copy `main.js`, `styles.css`, `manifest.json` into `VaultFolder/.obsidian/plugin
 
 ## Security note
 
-This plugin sends the PDF you load in the widget to pdf-redaction.com for AI PII detection and redaction — it is not a fully offline/local redaction tool. Only use it with an API key and account you trust.
+This plugin open your pdf locally and did not sent it to the server. It runs OCR, object detection locally, and for PII detection can use two approach. Process locally or call PII detection model by the api.
