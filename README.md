@@ -6,6 +6,8 @@
 
 Redact PDFs from inside Obsidian using the [PDF Redaction](https://pdf-redaction.com) hosted widget — AI-detected PII, manual review, and redaction happen on pdf-redaction.com; this plugin just hosts that UI in a workspace tab.
 
+![PDF Redaction widget open inside an Obsidian workspace tab](screenshots/obsidian-pdf-redaction.png)
+
 ## Status
 
 Early prototype. Current behavior:
