@@ -1,6 +1,6 @@
 import { ItemView, Notice, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import PdfRedactionPlugin from './main';
-import { WIDGET_MESSAGE, buildEmbedUrl } from './protocol';
+import { EMBED_MESSAGE, buildEmbedUrl } from './protocol';
 
 export const PDF_REDACTION_VIEW_TYPE = 'pdf-redaction-widget-view';
 
@@ -25,33 +25,30 @@ export class PdfRedactionView extends ItemView {
 			fileName?: string;
 			data?: ArrayBuffer;
 			message?: string;
+			locale?: string;
 		};
 		if (!data || typeof data.type !== 'string') return;
 
 		switch (data.type) {
-			case WIDGET_MESSAGE.READY:
-				this.iframeEl?.contentWindow?.postMessage(
-					{ type: WIDGET_MESSAGE.INIT, locale: this.plugin.settings.locale },
-					this.embedOrigin,
-				);
-				this.ready = true;
-				if (this.file) {
-					void this.sendFile(this.file);
-				}
+			case EMBED_MESSAGE.READY:
+				void this.handleReady(data.locale);
 				break;
-			case WIDGET_MESSAGE.RESIZE:
-				if (this.iframeEl && typeof data.height === 'number' && data.height > 0) {
-					this.iframeEl.style.height = `${data.height}px`;
-				}
+			case EMBED_MESSAGE.TOKEN_REQUEST:
+				void this.plugin.login.getAccessToken(true).then((token) => {
+					if (token) this.sendToken(token);
+				});
 				break;
-			case WIDGET_MESSAGE.REDACTION_COMPLETE:
+			case EMBED_MESSAGE.LOGIN_REQUEST:
+				void this.plugin.login.start();
+				break;
+			case EMBED_MESSAGE.REDACTION_COMPLETE:
 				if (data.data instanceof ArrayBuffer) {
 					void this.saveRedactedFile(data.fileName ?? 'redacted.pdf', data.data);
 				} else {
 					new Notice(`PDF Redaction: redacted "${data.fileName ?? 'file'}" downloaded.`);
 				}
 				break;
-			case WIDGET_MESSAGE.ERROR:
+			case EMBED_MESSAGE.ERROR:
 				new Notice(`PDF Redaction error: ${data.message ?? 'unknown error'}`);
 				break;
 		}
@@ -92,11 +89,46 @@ export class PdfRedactionView extends ItemView {
 		await super.setState(state, result);
 	}
 
+	/** The embed loaded (also after its own language switch reloaded it). */
+	private async handleReady(embedLocale?: string): Promise<void> {
+		if (embedLocale && embedLocale !== this.plugin.settings.locale) {
+			// Language was switched inside the embed: adopt it in the settings.
+			await this.plugin.setLocale(embedLocale, this);
+		}
+		const accessToken = await this.plugin.login.getAccessToken();
+		this.iframeEl?.contentWindow?.postMessage(
+			{
+				type: EMBED_MESSAGE.INIT,
+				mode: this.plugin.settings.mode,
+				accessToken: accessToken ?? undefined,
+			},
+			this.embedOrigin ?? '',
+		);
+		this.ready = true;
+		if (this.file) {
+			void this.sendFile(this.file);
+		}
+	}
+
+	sendToken(accessToken: string): void {
+		if (!this.ready || !this.embedOrigin) return;
+		this.iframeEl?.contentWindow?.postMessage(
+			{ type: EMBED_MESSAGE.TOKEN, accessToken },
+			this.embedOrigin,
+		);
+	}
+
+	/** Re-create the iframe, e.g. after sign-in or a language change. */
+	reload(): void {
+		this.ready = false;
+		this.mountEmbed();
+	}
+
 	private async sendFile(file: TFile): Promise<void> {
 		if (!this.iframeEl?.contentWindow || !this.embedOrigin) return;
 		const data = await this.app.vault.readBinary(file);
 		this.iframeEl.contentWindow.postMessage(
-			{ type: WIDGET_MESSAGE.LOAD_FILE, fileName: file.name, data },
+			{ type: EMBED_MESSAGE.LOAD_FILE, fileName: file.name, data },
 			this.embedOrigin,
 			[data],
 		);
@@ -133,23 +165,20 @@ export class PdfRedactionView extends ItemView {
 	}
 
 	async onOpen(): Promise<void> {
+		this.contentEl.addClass('pdf-redaction-view');
+		window.addEventListener('message', this.handleMessage);
+		this.mountEmbed();
+	}
+
+	private mountEmbed(): void {
 		const container = this.contentEl;
 		container.empty();
-		container.addClass('pdf-redaction-view');
+		this.iframeEl = null;
 
-		const { apiKey, baseUrl, mode, locale } = this.plugin.settings;
-
-		if (!apiKey) {
-			container.createDiv({
-				cls: 'pdf-redaction-view-error',
-				text: 'Set your PDF redaction API key in the plugin settings to use this view.',
-			});
-			return;
-		}
-
+		const { baseUrl, locale } = this.plugin.settings;
 		let embedUrl: string;
 		try {
-			embedUrl = buildEmbedUrl({ baseUrl, apiKey, mode, locale });
+			embedUrl = buildEmbedUrl(baseUrl, locale);
 			this.embedOrigin = new URL(baseUrl).origin;
 		} catch {
 			container.createDiv({
@@ -158,8 +187,6 @@ export class PdfRedactionView extends ItemView {
 			});
 			return;
 		}
-
-		window.addEventListener('message', this.handleMessage);
 
 		const iframe = container.createEl('iframe', {
 			cls: 'pdf-redaction-view-iframe',

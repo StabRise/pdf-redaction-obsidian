@@ -1,19 +1,23 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
 import PdfRedactionPlugin from './main';
-import { WidgetMode } from './protocol';
+import { EmbedMode, LOCALES } from './protocol';
 
 export interface PdfRedactionSettings {
-	apiKey: string;
 	baseUrl: string;
-	mode: WidgetMode;
+	/** Backend API; set by the browser sign-in. */
+	apiUrl: string;
+	mode: EmbedMode;
 	locale: string;
+	/** Shown in settings; the tokens themselves live in secret storage. */
+	accountEmail: string;
 }
 
 export const DEFAULT_SETTINGS: PdfRedactionSettings = {
-	apiKey: '',
 	baseUrl: 'https://pdf-redaction.com',
+	apiUrl: 'https://backend.pdf-redaction.com',
 	mode: 'full',
 	locale: 'en',
+	accountEmail: '',
 };
 
 export class PdfRedactionSettingTab extends PluginSettingTab {
@@ -28,21 +32,38 @@ export class PdfRedactionSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		new Setting(containerEl)
-			.setName('API key')
+		const login = this.plugin.login;
+		const signedIn = login.isSignedIn();
+		const pending = login.isPending();
+		this.plugin.refreshSettingsTab = () => this.display();
+
+		const account = new Setting(containerEl)
+			.setName('Account')
 			.setDesc(
-				'Widget-enabled API key from your PDF Redaction account (Account -> API keys).',
-			)
-			.addText((text) => {
-				text.inputEl.type = 'password';
-				text
-					.setPlaceholder('pk_live_...')
-					.setValue(this.plugin.settings.apiKey)
-					.onChange(async (value) => {
-						this.plugin.settings.apiKey = value.trim();
-						await this.plugin.saveSettings();
-					});
+				pending
+					? 'Waiting for you to finish signing in in your browser...'
+					: signedIn
+						? `Signed in${this.plugin.settings.accountEmail ? ` as ${this.plugin.settings.accountEmail}` : ''}. Documents use your PDF redaction plan and limits.`
+						: 'Sign in with your browser to connect your PDF redaction account.',
+			);
+		if (pending) {
+			account.addButton((button) =>
+				button.setButtonText('Cancel').onClick(() => login.cancel()),
+			);
+		} else {
+			account.addButton((button) => {
+					button
+						.setButtonText(signedIn ? 'Switch account' : 'Sign in with browser')
+						.onClick(() => void login.start());
+					if (!signedIn) button.setCta();
+					return button;
 			});
+			if (signedIn) {
+				account.addButton((button) =>
+					button.setButtonText('Sign out').onClick(() => login.signOut()),
+				);
+			}
+		}
 
 		new Setting(containerEl)
 			.setName('Base URL')
@@ -69,23 +90,19 @@ export class PdfRedactionSettingTab extends PluginSettingTab {
 					.addOption('auto', 'Auto (one-click)')
 					.setValue(this.plugin.settings.mode)
 					.onChange(async (value) => {
-						this.plugin.settings.mode = value as WidgetMode;
+						this.plugin.settings.mode = value as EmbedMode;
 						await this.plugin.saveSettings();
 					}),
 			);
 
 		new Setting(containerEl)
-			.setName('Locale')
-			.setDesc('Language for the widget UI (e.g. en, de, pl, es).')
-			.addText((text) =>
-				text
-					.setPlaceholder(DEFAULT_SETTINGS.locale)
+			.setName('Language')
+			.setDesc('Language of the editor. Also changes when you switch it inside the editor.')
+			.addDropdown((dropdown) => {
+				for (const { code, label } of LOCALES) dropdown.addOption(code, label);
+				dropdown
 					.setValue(this.plugin.settings.locale)
-					.onChange(async (value) => {
-						this.plugin.settings.locale =
-							value.trim() || DEFAULT_SETTINGS.locale;
-						await this.plugin.saveSettings();
-					}),
-			);
+					.onChange((value) => this.plugin.setLocale(value));
+			});
 	}
 }
