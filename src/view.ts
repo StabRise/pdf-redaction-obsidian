@@ -68,7 +68,7 @@ export class PdfRedactionView extends ItemView {
 	}
 
 	getIcon(): string {
-		return 'shield';
+		return 'eye-off';
 	}
 
 	getState(): Record<string, unknown> {

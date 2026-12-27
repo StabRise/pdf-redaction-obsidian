@@ -3,7 +3,7 @@
 	"name": "PDF Redaction",
 	"version": "1.0.0",
 	"minAppVersion": "1.7.2",
-	"description": "Redact PDFs using the PDF Redaction.",
+	"description": "Redact PDFs in your vault with AI. Find names, addresses, account numbers, faces and other personal data, review every match, and save a permanently redacted copy next to the original.",
 	"author": "PDF Redaction",
 	"authorUrl": "https://pdf-redaction.com",
 	"isDesktopOnly": true

@@ -1,36 +1,56 @@
 <p align="center">
-  <img src="https://pdf-redaction.com/images/pdf-redaction-logo.svg" alt="PDF Redaction" width="345" height="84">
+  <a href="https://pdf-redaction.com"><img src="https://raw.githubusercontent.com/StabRise/pdf-redaction-obsidian/HEAD/screenshots/logo.svg" alt="PDF Redaction" width="333" height="84"></a>
 </p>
 
 # PDF Redaction for Obsidian
 
-Redact PDFs from inside Obsidian using the [PDF Redaction](https://pdf-redaction.com) hosted widget — AI-detected PII, manual review, and redaction happen on pdf-redaction.com; this plugin just hosts that UI in a workspace tab.
+[![Obsidian Community plugin](https://img.shields.io/badge/Obsidian-Community%20plugin-7C3AED?logo=obsidian&logoColor=white)](https://community.obsidian.md/plugins/pdf-redaction)
 
-![PDF Redaction widget open inside an Obsidian workspace tab](screenshots/obsidian-pdf-redaction.png)
+Find and permanently remove personal data from the PDFs in your vault, without leaving Obsidian. AI highlights names, addresses, phone numbers, emails, account numbers and faces. You review the matches, and the redacted copy is saved next to the original.
 
-## Status
+[Website](https://pdf-redaction.com) · [Documentation](https://pdf-redaction.com/docs/integrations/obsidian/) · [Pricing](https://pdf-redaction.com/pricing/) · [Support](https://pdf-redaction.com/support/) · [Report a bug](https://github.com/StabRise/pdf-redaction-obsidian/issues)
 
-Early prototype. Current behavior:
+![The PDF Redaction editor in an Obsidian tab, with detected personal data highlighted](screenshots/obsidian-pdf-redaction.png)
 
-- Adds a ribbon icon and command ("Open view") that opens an empty "PDF redaction" tab.
-- Adds a command ("Redact active PDF", enabled when the active file is a `.pdf`) and a file-menu entry ("Redact with PDF redaction" on right-click) that open the tab pre-loaded with a specific vault file.
-- The tab embeds `https://<base url>/<locale>/widget/embed/?key=...` in an iframe (the same embed used by the [`widget.js`](https://pdf-redaction.com/widget.js) loader and `@stabrise/redaction-widget-react`), and implements the widget's `postMessage` handshake (`ready` / `init` / `load-file` / `resize` / `redaction-complete` / `error`).
-- **Vault integration**: when opened with a vault file, the plugin reads it with `app.vault.readBinary` and hands the bytes to the widget via `LOAD_FILE` — no manual upload inside the iframe. When redaction finishes, the widget returns the redacted PDF bytes on `REDACTION_COMPLETE` (instead of triggering a browser download) and the plugin writes them back into the vault next to the source file as `redacted-<name>.pdf` (auto-numbered if that name is taken).
-- Opening the tab without a file (ribbon icon / "Open view") still falls back to the widget's own upload dialog and browser-download flow, same as using the widget on any other website.
+## Features
+
+- **AI detection** of personal data in text, and of faces in images.
+- **Permanent redaction.** Covered text is removed from the file, not just hidden behind a box.
+- **Your own redactions.** Search for a word, name or number, or draw boxes by hand.
+- **Scanned PDFs.** OCR in [100+ languages](https://pdf-redaction.com/docs/ocr-languages/).
+- **Saved to your vault** as `redacted-<name>.pdf`. The original is not changed.
+- **Two modes.** Full lets you review every match. Auto redacts everything it detects, with no review.
+- **Four languages.** English, German, Spanish and Polish.
+
+## Install
+
+Open [PDF Redaction in the Obsidian Community directory](https://community.obsidian.md/plugins/pdf-redaction) and select **Add to Obsidian**, or search for "PDF Redaction" in **Settings → Community plugins → Browse**. The plugin works on desktop only.
+
+To install it by hand, copy `main.js`, `styles.css` and `manifest.json` from the [latest release](https://github.com/StabRise/pdf-redaction-obsidian/releases/latest) into `VaultFolder/.obsidian/plugins/pdf-redaction/`, then enable the plugin in **Settings → Community plugins**.
+
+## Use
+
+1. Open **Settings → PDF Redaction**, select **Sign in with browser** and authorize Obsidian.
+2. Right-click a PDF in the file explorer and choose **Redact with PDF redaction**, or run the **Redact active PDF** command.
+3. Review the highlighted data, then save. The redacted copy appears next to the original.
+
+To start without a file, use the ribbon icon or the **Open view** command. A PDF you upload there is downloaded, not saved to your vault.
 
 ## Settings
 
-- **API key** — a widget-enabled API key from your PDF Redaction account (Account -> API keys).
-- **Base URL** — defaults to `https://pdf-redaction.com`.
-- **Mode** — `full` (manual PII review before redacting) or `auto` (one-click redact + download).
-- **Locale** — UI language for the embedded widget (`en`, `de`, `pl`, `es`).
+- **Account**: sign in, switch account or sign out.
+- **Mode**: Full (you review) or Auto (no review).
+- **Language**: language of the editor.
+- **Base URL**: the PDF Redaction site to use. Defaults to `https://pdf-redaction.com`.
 
-## Protocol
+## Account, privacy and network use
 
-Vault integration relies on two additions to the widget embed protocol (`frontend/packages/widget-react/src/protocol.ts` in the main `pdf-redaction` repo — see `src/protocol.ts` here, kept in sync by hand):
-
-1. `LOAD_FILE` (parent -> iframe): carries the source PDF bytes, so the embed page skips its own upload dialog.
-2. `REDACTION_COMPLETE.data` (iframe -> parent): the redacted PDF bytes, sent instead of triggering a browser download whenever the source file arrived via `LOAD_FILE`.
+- **Account required.** You need a free [PDF Redaction](https://pdf-redaction.com) account.
+- **Optional payment.** The free plan covers 100 pages a month, up to 25 pages per document. [Paid plans and page packs](https://pdf-redaction.com/pricing/) cover more.
+- **Network use.** The plugin loads the editor from `pdf-redaction.com` and uses `backend.pdf-redaction.com` to sign you in, detect personal data and count pages.
+- **What is sent.** Your PDF is opened, read with OCR and redacted on your device. By default, AI detection sends the page text, not the file, to our API, which does not keep it. Switch to Local mode in the editor settings to run detection on your device.
+- **Vault access.** The plugin reads only the PDF you choose to redact, and saves the redacted copy next to it.
+- **Sign-in data.** The refresh token is kept in Obsidian's secret storage, not in the plugin's data file. On Obsidian older than 1.11.4 it is kept in memory only, so you sign in again after a restart.
 
 ## Development
 
@@ -41,10 +61,6 @@ npm run build  # typecheck + production bundle
 npm run lint
 ```
 
-## Manual install
+## License
 
-Copy `main.js`, `styles.css`, `manifest.json` into `VaultFolder/.obsidian/plugins/pdf-redaction/`, then enable the plugin in Obsidian settings. Desktop only (`isDesktopOnly: true`).
-
-## Security note
-
-This plugin open your pdf locally and did not sent it to the server. It runs OCR, object detection locally, and for PII detection can use two approach. Process locally or call PII detection model by the api.
+The plugin is open source under the [MIT license](LICENSE). The hosted editor and detection service are closed source.

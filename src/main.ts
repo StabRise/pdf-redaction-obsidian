@@ -22,7 +22,7 @@ export default class PdfRedactionPlugin extends Plugin {
 			(leaf) => new PdfRedactionView(leaf, this),
 		);
 
-		this.addRibbonIcon('shield', 'Open PDF redaction', () => {
+		this.addRibbonIcon('eye-off', 'Open PDF redaction', () => {
 			void this.activateView();
 		});
 
@@ -53,7 +53,7 @@ export default class PdfRedactionPlugin extends Plugin {
 				menu.addItem((item) => {
 					item
 						.setTitle('Redact with PDF redaction')
-						.setIcon('shield')
+						.setIcon('eye-off')
 						.onClick(() => void this.activateView(file));
 				});
 			}),
