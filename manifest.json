@@ -6,6 +6,5 @@
 	"description": "Redact PDFs using the PDF Redaction.",
 	"author": "PDF Redaction",
 	"authorUrl": "https://pdf-redaction.com",
-	"fundingUrl": "https://pdf-redaction.com",
 	"isDesktopOnly": true
 }
