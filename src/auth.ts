@@ -1,4 +1,4 @@
-import { Notice, requestUrl } from 'obsidian';
+import { Notice, requestUrl, requireApiVersion } from 'obsidian';
 import type PdfRedactionPlugin from './main';
 
 /** Action name in obsidian://pdf-redaction-auth?... — must match the web page. */
@@ -30,7 +30,9 @@ async function challengeFor(verifier: string): Promise<string> {
 /**
  * Browser login. The sign-in page hands the account's tokens back through
  * Obsidian's protocol handler: the refresh token is kept in Obsidian's secret
- * storage (never in data.json), the access token only in memory.
+ * storage (never in data.json), the access token only in memory. Obsidian older
+ * than 1.11.4 has no secret storage, so the refresh token stays in memory too
+ * and the user signs in again after a restart.
  */
 interface TokenResponse {
 	access?: string;
@@ -52,11 +54,13 @@ export class BrowserLogin {
 	private accessToken: string | null = null;
 	private accessExpiresAt = 0;
 	private refreshing: Promise<string | null> | null = null;
+	/** Stands in for secret storage on Obsidian older than 1.11.4. */
+	private memoryRefreshToken: string | null = null;
 
 	constructor(private plugin: PdfRedactionPlugin) {}
 
 	isSignedIn(): boolean {
-		return !!this.plugin.app.secretStorage.getSecret(REFRESH_SECRET_ID);
+		return !!this.getRefreshToken();
 	}
 
 	/** A browser sign-in was started and has not come back yet. */
@@ -84,7 +88,7 @@ export class BrowserLogin {
 	}
 
 	signOut(): void {
-		this.plugin.app.secretStorage.setSecret(REFRESH_SECRET_ID, '');
+		this.setRefreshToken('');
 		this.plugin.settings.accountEmail = '';
 		void this.plugin.saveSettings();
 		this.accessToken = null;
@@ -123,7 +127,7 @@ export class BrowserLogin {
 					`token exchange failed (HTTP ${response.status}) at ${this.plugin.settings.apiUrl}`,
 				);
 			}
-			this.plugin.app.secretStorage.setSecret(REFRESH_SECRET_ID, body.refresh);
+			this.setRefreshToken(body.refresh);
 			this.accessToken = body.access;
 			this.accessExpiresAt = Date.now() + ACCESS_TOKEN_TTL_MS;
 			this.plugin.settings.accountEmail = body.user?.email || body.user?.username || '';
@@ -142,7 +146,7 @@ export class BrowserLogin {
 		if (!force && this.accessToken && Date.now() < this.accessExpiresAt - REFRESH_MARGIN_MS) {
 			return Promise.resolve(this.accessToken);
 		}
-		const refresh = this.plugin.app.secretStorage.getSecret(REFRESH_SECRET_ID);
+		const refresh = this.getRefreshToken();
 		if (!refresh) return Promise.resolve(null);
 		if (!this.refreshing) {
 			this.refreshing = this.refresh(refresh).finally(() => {
@@ -150,6 +154,21 @@ export class BrowserLogin {
 			});
 		}
 		return this.refreshing;
+	}
+
+	private getRefreshToken(): string | null {
+		if (requireApiVersion('1.11.4')) {
+			return this.plugin.app.secretStorage.getSecret(REFRESH_SECRET_ID);
+		}
+		return this.memoryRefreshToken;
+	}
+
+	private setRefreshToken(token: string): void {
+		if (requireApiVersion('1.11.4')) {
+			this.plugin.app.secretStorage.setSecret(REFRESH_SECRET_ID, token);
+		} else {
+			this.memoryRefreshToken = token;
+		}
 	}
 
 	private async refresh(refresh: string): Promise<string | null> {

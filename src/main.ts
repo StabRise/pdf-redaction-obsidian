@@ -11,7 +11,7 @@ import { PDF_REDACTION_VIEW_TYPE, PdfRedactionView } from './view';
 export default class PdfRedactionPlugin extends Plugin {
 	settings!: PdfRedactionSettings;
 	login = new BrowserLogin(this);
-	/** Set by the open settings tab so it can redraw on sign-in / language sync. */
+	/** Set by the settings tab so it can redraw on sign-in / language sync. */
 	refreshSettingsTab: () => void = () => {};
 
 	async onload() {

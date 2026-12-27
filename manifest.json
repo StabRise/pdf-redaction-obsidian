@@ -2,7 +2,7 @@
 	"id": "pdf-redaction",
 	"name": "PDF Redaction",
 	"version": "0.1.0",
-	"minAppVersion": "1.11.4",
+	"minAppVersion": "1.7.2",
 	"description": "Redact PDFs using the PDF Redaction.",
 	"author": "PDF Redaction",
 	"authorUrl": "https://pdf-redaction.com",
