@@ -3,7 +3,7 @@
 	"name": "PDF Redaction",
 	"version": "0.1.0",
 	"minAppVersion": "1.11.4",
-	"description": "Redact PDFs from within Obsidian using the PDF Redaction.",
+	"description": "Redact PDFs using the PDF Redaction.",
 	"author": "PDF Redaction",
 	"authorUrl": "https://pdf-redaction.com",
 	"fundingUrl": "https://pdf-redaction.com",
