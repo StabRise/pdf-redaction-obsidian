@@ -10,7 +10,7 @@ Find and permanently remove personal data from the PDFs in your vault, without l
 
 [Website](https://pdf-redaction.com) · [Documentation](https://pdf-redaction.com/docs/integrations/obsidian/) · [Pricing](https://pdf-redaction.com/pricing/) · [Support](https://pdf-redaction.com/support/) · [Report a bug](https://github.com/StabRise/pdf-redaction-obsidian/issues)
 
-![The PDF Redaction editor in an Obsidian tab, with detected personal data highlighted](screenshots/obsidian-pdf-redaction.png)
+![The PDF Redaction plugin in Obsidian: the file menu with Redact with PDF redaction selected, and the editor tab with detected emails, URLs and other personal data highlighted, the list of types to redact and the pages used](screenshots/obsidian-pdf-redaction.png)
 
 ## Features
 
