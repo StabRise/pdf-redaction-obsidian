@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-pdf-redaction",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Redact PDFs inside Obsidian using the PDF Redaction hosted widget.",
 	"main": "main.js",
 	"type": "module",
